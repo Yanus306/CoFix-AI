@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1a\x63ode_analysis_output.proto\x12\x11\x63ofix.analysis.v1\"\x89\x01\n\tCodeIssue\x12\x0c\n\x04\x63ode\x18\x01 \x01(\t\x12\r\n\x05label\x18\x02 \x01(\t\x12\r\n\x05title\x18\x03 \x01(\t\x12\x13\n\x0b\x64\x65scription\x18\x04 \x01(\t\x12\x1b\n\x13learning_directions\x18\x05 \x03(\t\x12\x0f\n\x07\x64\x61taset\x18\x06 \x01(\t\x12\r\n\x05guide\x18\x07 \x01(\t\"I\n\x13\x41nalyzeCodeResponse\x12,\n\x06issues\x18\x01 \x03(\x0b\x32\x1c.cofix.analysis.v1.CodeIssueJ\x04\x08\x02\x10\x03\x42\"\n\x1ekr.jongyeol.cofix.grpc.analyzeP\x01\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1a\x63ode_analysis_output.proto\x12\x11\x63ofix.analysis.v1\"\x89\x01\n\tCodeIssue\x12\x0c\n\x04\x63ode\x18\x01 \x01(\t\x12\r\n\x05label\x18\x02 \x01(\t\x12\r\n\x05title\x18\x03 \x01(\t\x12\x13\n\x0b\x64\x65scription\x18\x04 \x01(\t\x12\x1b\n\x13learning_directions\x18\x05 \x03(\t\x12\x0f\n\x07\x64\x61taset\x18\x06 \x01(\t\x12\r\n\x05guide\x18\x07 \x01(\t\"_\n\x13\x41nalyzeCodeResponse\x12,\n\x06issues\x18\x01 \x03(\x0b\x32\x1c.cofix.analysis.v1.CodeIssue\x12\x14\n\x0cimprovements\x18\x03 \x03(\tJ\x04\x08\x02\x10\x03\x42\"\n\x1ekr.jongyeol.cofix.grpc.analyzeP\x01\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -35,5 +35,5 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_CODEISSUE']._serialized_start=50
   _globals['_CODEISSUE']._serialized_end=187
   _globals['_ANALYZECODERESPONSE']._serialized_start=189
-  _globals['_ANALYZECODERESPONSE']._serialized_end=262
+  _globals['_ANALYZECODERESPONSE']._serialized_end=284
 # @@protoc_insertion_point(module_scope)

@@ -372,7 +372,7 @@ class NormalizationTests(unittest.TestCase):
         self.assertNotIn(forbidden, source)
         self.assertNotIn(forbidden, prompt)
 
-    def test_api_output_contains_only_issues(self):
+    def test_api_output_contains_issues_and_improvements(self):
         categories = [
             {"id": 0, "key": "syntax_structure", "name": "문법구조", "condition": "문법 오류"}
         ]
@@ -393,7 +393,7 @@ class NormalizationTests(unittest.TestCase):
         result = pipeline.normalize_feedback(raw_feedback, categories)
         output = pipeline.build_api_response(result)
 
-        self.assertEqual(list(output), ["issues"])
+        self.assertEqual(list(output), ["issues", "improvements"])
         self.assertEqual(
             list(output["issues"][0]),
             ["code", "label", "title", "description", "learning_directions", "dataset", "guide"],
@@ -460,6 +460,26 @@ class NormalizationTests(unittest.TestCase):
 
 
 class ProtoContractTests(unittest.TestCase):
+    def test_normalizes_improvements_as_unique_dataset_keys(self):
+        categories = [
+            {
+                "id": 0,
+                "key": "syntax_structure",
+                "name": "문법구조",
+                "condition": "문법 오류",
+            }
+        ]
+        result = pipeline.normalize_feedback(
+            {
+                "issues": [],
+                "improvements": ["syntax_structure", "syntax_structure"],
+            },
+            categories,
+        )
+
+        output = pipeline.build_api_response(result)
+        self.assertEqual(output["improvements"], ["syntax_structure"])
+
     def test_proto_includes_be_learning_context_and_issues_response(self):
         input_proto = Path("proto/code_analysis_input.proto").read_text(encoding="utf-8")
         output_proto = Path("proto/code_analysis_output.proto").read_text(encoding="utf-8")

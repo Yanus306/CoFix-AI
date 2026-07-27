@@ -125,6 +125,7 @@ def _analysis_response_from_mapping(result):
             dataset=item["dataset"],
             guide=item["guide"],
         )
+    response.improvements.extend(result.get("improvements", []))
     return response
 
 

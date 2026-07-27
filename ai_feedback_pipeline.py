@@ -456,39 +456,38 @@ def normalize_guide_text(title, description, guide, learning_directions):
     return format_guide_sections(fallback_sections)
 
 
-def normalize_feedback(data, categories):
+def _normalize_feedback_items(raw_items, categories, item_kind):
     by_key, valid_keys = category_maps(categories)
-    if not isinstance(data, dict):
-        data = {}
-    raw_issues = data.get("issues", [])
-    if not isinstance(raw_issues, list):
-        raw_issues = []
+    if not isinstance(raw_items, list):
+        raw_items = []
 
-    issues = []
-    for index, item in enumerate(raw_issues):
+    items = []
+    for index, item in enumerate(raw_items):
+        prefix = f"Gemini {item_kind}[{index}]"
         if not isinstance(item, dict):
-            raise RuntimeError(f"Gemini issue[{index}] must be a JSON object.")
+            raise RuntimeError(f"{prefix} must be a JSON object.")
         if set(item) != OUTPUT_ISSUE_FIELDS:
-            raise RuntimeError(f"Gemini issue[{index}] must contain exactly the 7 output fields.")
+            raise RuntimeError(f"{prefix} must contain exactly the 7 output fields.")
         dataset = item.get("dataset")
         if not isinstance(dataset, str) or dataset.strip() not in valid_keys:
-            raise RuntimeError(f"Gemini issue[{index}].dataset is invalid.")
+            raise RuntimeError(f"{prefix}.dataset is invalid.")
         dataset = dataset.strip()
         label = str(by_key[dataset].get("name", dataset)).strip()
         if not label:
-            raise RuntimeError(f"Gemini issue[{index}] category label is empty.")
+            raise RuntimeError(f"{prefix} category label is empty.")
         for field in ("code", "label", "title", "description", "guide"):
             value = item.get(field)
             if not isinstance(value, str) or not value.strip():
-                raise RuntimeError(f"Gemini issue[{index}].{field} must be a non-empty string.")
+                raise RuntimeError(f"{prefix}.{field} must be a non-empty string.")
         title = item["title"].strip()
         description = item["description"].strip()
         learning_directions = normalize_learning_tags(item.get("learning_directions"))
         if not learning_directions:
             raise RuntimeError(
-                f"Gemini issue[{index}].learning_directions must contain a valid learning tag."
+                f"{prefix}.learning_directions must contain a valid learning tag."
             )
-        issue = {
+        items.append(
+            {
             "code": item["code"].strip(),
             "label": label,
             "title": title,
@@ -496,14 +495,44 @@ def normalize_feedback(data, categories):
             "learning_directions": learning_directions,
             "dataset": dataset,
             "guide": normalize_guide_text(title, description, item.get("guide"), learning_directions),
-        }
-        issues.append(issue)
+            }
+        )
+    return items
 
-    return {"issues": issues}
+
+def _normalize_improvements(raw_improvements, categories):
+    _by_key, valid_keys = category_maps(categories)
+    if not isinstance(raw_improvements, list):
+        raw_improvements = []
+    improvements = []
+    for index, value in enumerate(raw_improvements):
+        if not isinstance(value, str) or not value.strip():
+            raise RuntimeError(
+                f"Gemini improvement[{index}] must be a non-empty dataset key."
+            )
+        dataset = value.strip()
+        if dataset not in valid_keys:
+            raise RuntimeError(f"Gemini improvement[{index}].dataset is invalid.")
+        if dataset not in improvements:
+            improvements.append(dataset)
+    return improvements
+
+
+def normalize_feedback(data, categories):
+    if not isinstance(data, dict):
+        data = {}
+
+    return {
+        "issues": _normalize_feedback_items(data.get("issues", []), categories, "issue"),
+        "improvements": _normalize_improvements(data.get("improvements", []), categories),
+    }
 
 
 def build_api_response(feedback):
-    return {"issues": feedback.get("issues", [])}
+    return {
+        "issues": feedback.get("issues", []),
+        "improvements": feedback.get("improvements", []),
+    }
 
 
 def parse_args():

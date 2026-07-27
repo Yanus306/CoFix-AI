@@ -55,6 +55,8 @@ class TextProtoExampleTests(unittest.TestCase):
             all(issue.code in analysis_request.code for issue in analysis_response.issues)
         )
         self.assertTrue(all(issue.label for issue in analysis_response.issues))
+        self.assertEqual(len(analysis_response.improvements), 1)
+        self.assertEqual(analysis_response.improvements[0], "loop_control")
         self.assertEqual(quiz_request.problem_count, 3)
         self.assertEqual(len(quiz_response.problems), 3)
         self.assertTrue(any(problem.HasField("code_block") for problem in quiz_response.problems))

@@ -8,3 +8,5 @@ issues {
   dataset: "edge_case"
   guide: "🚨 ## 문제\n빈 리스트에서 0으로 나눔\n💡 ## 해결\n계산 전에 빈 입력을 처리함\n✨ ## 핵심 원리\n연산 전 경계값을 검사해야 함"
 }
+
+improvements: "loop_control"

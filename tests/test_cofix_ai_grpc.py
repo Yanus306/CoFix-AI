@@ -194,6 +194,7 @@ class UnifiedGrpcServerTests(unittest.TestCase):
 
         self.assertEqual(analysis_response.issues[0].label, "반복제어")
         self.assertEqual(len(analysis_response.issues[0].learning_directions), 2)
+        self.assertEqual(len(analysis_response.improvements), 0)
         self.assertEqual(len(quiz_response.problems), 3)
         self.assertTrue(quiz_response.problems[0].HasField("code_block"))
         self.assertFalse(quiz_response.problems[1].HasField("code_block"))
@@ -204,6 +205,24 @@ class UnifiedGrpcServerTests(unittest.TestCase):
             CHAT_RESULT.conversation_summary,
         )
         self.assertEqual(chat_response.markdown_answer, CHAT_RESULT.markdown_answer)
+
+    def test_analysis_response_maps_improvements_to_field_three(self):
+        grpc_server, channel = self.start_server(
+            analysis_generator=lambda _request: {
+                "issues": [],
+                "improvements": ["syntax_structure", "edge_case"],
+            }
+        )
+        try:
+            response = analysis_grpc.CodeAnalysisServiceStub(channel).AnalyzeCode(
+                analysis_request(), timeout=3
+            )
+        finally:
+            channel.close()
+            grpc_server.stop(0).wait()
+
+        self.assertEqual(len(response.issues), 0)
+        self.assertEqual(list(response.improvements), ["syntax_structure", "edge_case"])
 
     def test_invalid_input_maps_to_invalid_argument_for_each_service(self):
         grpc_server, channel = self.start_server()

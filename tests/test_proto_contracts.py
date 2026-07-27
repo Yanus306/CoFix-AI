@@ -83,8 +83,13 @@ class SplitProtoContractTests(unittest.TestCase):
         )
         self.assertEqual(
             list(analysis_out.AnalyzeCodeResponse.DESCRIPTOR.fields_by_name),
-            ["issues"],
+            ["issues", "improvements"],
         )
+        improvement_field = analysis_out.AnalyzeCodeResponse.DESCRIPTOR.fields_by_name[
+            "improvements"
+        ]
+        self.assertEqual(improvement_field.type, improvement_field.TYPE_STRING)
+        self.assertTrue(improvement_field.is_repeated)
         self.assertEqual(
             list(quiz_in.GenerateIssueQuizRequest.DESCRIPTOR.fields_by_name),
             ["selected_level", "problem_count", "issues"],
