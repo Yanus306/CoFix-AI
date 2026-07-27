@@ -100,7 +100,7 @@ class SplitProtoContractTests(unittest.TestCase):
                 "message",
                 "category_counts",
                 "recent_issues",
-                "recent_conversation_summaries",
+                "summary",
             ],
         )
         self.assertEqual(
@@ -113,7 +113,7 @@ class SplitProtoContractTests(unittest.TestCase):
                 "message": 3,
                 "category_counts": 4,
                 "recent_issues": 5,
-                "recent_conversation_summaries": 6,
+                "summary": 6,
             },
         )
         self.assertEqual(

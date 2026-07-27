@@ -109,10 +109,7 @@ def _chat_request_to_mapping(request):
             for item in request.category_counts
         ],
         "recent_issues": _recent_issues_to_mappings(request.recent_issues),
-        "recent_conversation_summaries": [
-            {"turn_id": item.turn_id, "summary": item.summary}
-            for item in request.recent_conversation_summaries
-        ],
+        "summary": request.summary,
     }
 
 

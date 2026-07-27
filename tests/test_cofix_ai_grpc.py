@@ -109,12 +109,7 @@ def chat_request(message="반복문 오류를 고쳐줘"):
                 guide="반복 범위를 리스트 길이까지만 사용한다.",
             )
         ],
-        recent_conversation_summaries=[
-            chat_in.ConversationSummary(
-                turn_id="turn_001",
-                summary="사용자는 반복문 오류 원인을 질문했다.",
-            )
-        ],
+        summary="사용자는 반복문 오류 원인을 질문했다.",
     )
 
 

@@ -13,7 +13,6 @@ DEFAULT_ENV_FILE = PROJECT_ROOT / ".env"
 GEMINI_API_KEY_ENV = "GEMINI_API_KEY"
 MAX_OUTPUT_TOKENS = 4096
 MAX_RECENT_ISSUES = 5
-MAX_CONVERSATION_SUMMARIES = 5
 MAX_CHAT_TITLE_LENGTH = 50
 MAX_SUMMARY_LENGTH = 300
 MAX_MESSAGE_LENGTH = 4000
@@ -22,14 +21,13 @@ MAX_LEARNING_DIRECTIONS = 20
 MAX_LEARNING_DIRECTION_LENGTH = 300
 MAX_ISSUE_CODE_LENGTH = 20000
 MAX_ISSUE_GUIDE_LENGTH = 5000
-MAX_TURN_ID_LENGTH = 128
 
 REQUEST_FIELDS = {
     "title",
     "message",
     "category_counts",
     "recent_issues",
-    "recent_conversation_summaries",
+    "summary",
 }
 CATEGORY_COUNT_FIELDS = {"dataset", "count"}
 RECENT_ISSUE_FIELDS = {
@@ -39,7 +37,6 @@ RECENT_ISSUE_FIELDS = {
     "code",
     "guide",
 }
-CONVERSATION_SUMMARY_FIELDS = {"turn_id", "summary"}
 
 
 class RequestValidationError(ValueError):
@@ -221,34 +218,10 @@ def _normalize_recent_issues(raw_issues, categories_by_key):
     return issues
 
 
-def _normalize_conversation_summaries(raw_summaries):
-    if not isinstance(raw_summaries, list):
-        raise RequestValidationError("recent_conversation_summaries must be an array.")
-    if len(raw_summaries) > MAX_CONVERSATION_SUMMARIES:
-        raise RequestValidationError(
-            "recent_conversation_summaries must contain at most "
-            f"{MAX_CONVERSATION_SUMMARIES} items."
-        )
-    summaries = []
-    for index, item in enumerate(raw_summaries):
-        path = f"recent_conversation_summaries[{index}]"
-        _require_exact_fields(item, CONVERSATION_SUMMARY_FIELDS, path)
-        summary = _require_text(item["summary"], f"{path}.summary")
-        if len(summary) > MAX_SUMMARY_LENGTH:
-            raise RequestValidationError(
-                f"{path}.summary must be at most {MAX_SUMMARY_LENGTH} characters."
-            )
-        summaries.append(
-            {
-                "turn_id": _require_text(
-                    item["turn_id"],
-                    f"{path}.turn_id",
-                    max_length=MAX_TURN_ID_LENGTH,
-                ),
-                "summary": summary,
-            }
-        )
-    return summaries
+def _normalize_request_summary(value):
+    if not isinstance(value, str):
+        raise RequestValidationError("summary must be a string.")
+    return value.strip()
 
 
 def validate_and_compact_request(request, categories):
@@ -265,9 +238,7 @@ def validate_and_compact_request(request, categories):
         "recent_issues": _normalize_recent_issues(
             request["recent_issues"], categories_by_key
         ),
-        "recent_conversation_summaries": _normalize_conversation_summaries(
-            request["recent_conversation_summaries"]
-        ),
+        "summary": _normalize_request_summary(request["summary"]),
     }
 
 

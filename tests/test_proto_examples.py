@@ -61,7 +61,7 @@ class TextProtoExampleTests(unittest.TestCase):
         self.assertTrue(all(len(problem.choices) == 4 for problem in quiz_response.problems))
         self.assertEqual(len(chat_request.category_counts), 46)
         self.assertLessEqual(len(chat_request.recent_issues), 5)
-        self.assertLessEqual(len(chat_request.recent_conversation_summaries), 5)
+        self.assertLessEqual(len(chat_request.summary), 300)
         self.assertTrue(chat_response.HasField("title"))
         self.assertTrue(chat_response.HasField("conversation_summary"))
         self.assertTrue(chat_response.title)

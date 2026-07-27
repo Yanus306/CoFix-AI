@@ -46,7 +46,7 @@ def valid_request(**overrides):
         "message": "반복문 오류를 고쳐줘",
         "category_counts": all_category_counts(loop_control=7, variable_type=3),
         "recent_issues": [recent_issue()],
-        "recent_conversation_summaries": [conversation_summary()],
+        "summary": "?ъ슜?먮뒗 諛섎났臾??ㅻ쪟???먯씤??吏덈Ц?덈떎.",
     }
     value.update(overrides)
     return value
@@ -115,13 +115,13 @@ class RequestValidationTests(unittest.TestCase):
                 result = chatbot.validate_and_compact_request(request, CATEGORIES)
                 self.assertEqual(len(result["recent_issues"]), count)
 
-    def test_accepts_zero_to_five_conversation_summaries_in_given_order(self):
+    def test_accepts_one_consolidated_summary_or_empty_summary(self):
         for count in (0, 1, 5):
             with self.subTest(count=count):
                 summaries = [conversation_summary(index) for index in range(count)]
-                request = valid_request(recent_conversation_summaries=summaries)
+                request = valid_request(summary=summaries[0]["summary"] if summaries else "")
                 result = chatbot.validate_and_compact_request(request, CATEGORIES)
-                self.assertEqual(result["recent_conversation_summaries"], summaries)
+                self.assertEqual(result["summary"], request["summary"])
 
     def test_rejects_missing_duplicate_and_unknown_category_keys(self):
         missing = valid_request(category_counts=all_category_counts()[:-1])
@@ -147,26 +147,19 @@ class RequestValidationTests(unittest.TestCase):
                         valid_request(category_counts=counts), CATEGORIES
                     )
 
-    def test_rejects_more_than_five_issues_or_summaries(self):
+    def test_rejects_more_than_five_issues(self):
         too_many_issues = valid_request(recent_issues=[recent_issue() for _ in range(6)])
-        too_many_summaries = valid_request(
-            recent_conversation_summaries=[conversation_summary(i) for i in range(6)]
-        )
 
         with self.assertRaisesRegex(chatbot.RequestValidationError, "recent_issues"):
             chatbot.validate_and_compact_request(too_many_issues, CATEGORIES)
-        with self.assertRaisesRegex(
-            chatbot.RequestValidationError, "recent_conversation_summaries"
-        ):
-            chatbot.validate_and_compact_request(too_many_summaries, CATEGORIES)
 
-    def test_rejects_summary_over_three_hundred_characters(self):
-        request = valid_request(
-            recent_conversation_summaries=[conversation_summary(summary="가" * 301)]
+    def test_accepts_summary_without_a_length_limit(self):
+        summary = "가" * 10000
+        result = chatbot.validate_and_compact_request(
+            valid_request(summary=summary), CATEGORIES
         )
 
-        with self.assertRaisesRegex(chatbot.RequestValidationError, "300"):
-            chatbot.validate_and_compact_request(request, CATEGORIES)
+        self.assertEqual(result["summary"], summary)
 
     def test_rejects_oversized_text_fields(self):
         cases = [
@@ -185,13 +178,6 @@ class RequestValidationTests(unittest.TestCase):
             valid_request(
                 recent_issues=[
                     recent_issue(guide="g" * (chatbot.MAX_ISSUE_GUIDE_LENGTH + 1))
-                ]
-            ),
-            valid_request(
-                recent_conversation_summaries=[
-                    conversation_summary(
-                        turn_id="t" * (chatbot.MAX_TURN_ID_LENGTH + 1)
-                    )
                 ]
             ),
         ]
@@ -215,13 +201,14 @@ class RequestValidationTests(unittest.TestCase):
         category["category_counts"][0]["unexpected"] = True
         issue = valid_request()
         issue["recent_issues"][0]["unexpected"] = True
-        summary = valid_request()
-        summary["recent_conversation_summaries"][0]["unexpected"] = True
+        summary = valid_request(summary=123)
 
-        for request in (root, category, issue, summary):
+        for request in (root, category, issue):
             with self.subTest(request=request):
                 with self.assertRaisesRegex(chatbot.RequestValidationError, "fields"):
                     chatbot.validate_and_compact_request(request, CATEGORIES)
+        with self.assertRaisesRegex(chatbot.RequestValidationError, "summary"):
+            chatbot.validate_and_compact_request(summary, CATEGORIES)
 
 
 class PromptAndModelTests(unittest.TestCase):
