@@ -16,13 +16,32 @@ jobs:
         working-directory: /home/2Team/cofix-ai
 
     steps:
+      - name: Generate Token
+        id: generate_token
+        uses: actions/create-github-app-token@v1
+        with:
+          client-id: ${{ secrets.ORG_APP_ID }}
+          private-key: ${{ secrets.ORG_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
       - name: Setup Git Safe Directory
         run: git config --global --add safe.directory /home/2Team/cofix-ai
     
       - name: Checkout code
+        env:
+          APP_TOKEN: ${{ steps.generate_token.outputs.token }}
         run: |
+          cd /home/2Team/cofix-ai
+
+          git config --global extraheader "AUTHORIZATION: basic $(echo -n x-access-token:${APP_TOKEN} | base64)"
+
           git fetch origin main
           git reset --hard origin/main
+
+          git submodule init
+          git submodule update --recursive --remote
+
+          git config --global --unset extraheader
 
       - name: Install Python dependencies
         run: /home/2Team/cofix-ai/.venv/bin/pip install -r /home/2Team/cofix-ai/requirements.txt
