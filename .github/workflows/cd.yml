@@ -38,7 +38,7 @@ jobs:
           git fetch origin main
           git reset --hard --recurse-submodules origin/main
 
-          git config --global --unset extraheader
+          git config --global --unset http.extraheader
 
       - name: Install Python dependencies
         run: /home/2Team/cofix-ai/.venv/bin/pip install -r /home/2Team/cofix-ai/requirements.txt
