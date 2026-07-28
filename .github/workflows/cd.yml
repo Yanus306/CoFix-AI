@@ -36,10 +36,7 @@ jobs:
           git config --global http.extraheader "AUTHORIZATION: basic $(echo -n x-access-token:${APP_TOKEN} | base64 -w 0)"
 
           git fetch origin main
-          git reset --hard origin/main
-
-          git submodule init
-          git submodule update --recursive --remote
+          git reset --hard --recurse-submodules origin/main
 
           git config --global --unset extraheader
 
