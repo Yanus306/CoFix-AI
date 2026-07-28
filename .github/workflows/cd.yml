@@ -33,7 +33,7 @@ jobs:
         run: |
           cd /home/2Team/cofix-ai
 
-          git config --global extraheader "AUTHORIZATION: basic $(echo -n x-access-token:${APP_TOKEN} | base64)"
+          git config --global http.extraheader "AUTHORIZATION: basic $(echo -n x-access-token:${APP_TOKEN} | base64 -w 0)"
 
           git fetch origin main
           git reset --hard origin/main
