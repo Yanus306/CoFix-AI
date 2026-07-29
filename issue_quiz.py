@@ -89,8 +89,8 @@ def validate_request(data):
 
     selected_level = normalize_level(data.get("selected_level"))
     problem_count = data.get("problem_count")
-    if type(problem_count) is not int or problem_count != DEFAULT_PROBLEM_COUNT:
-        raise RuntimeError("problem_count must be 3 in V1.")
+    if type(problem_count) is not int or problem_count <= 0:
+        raise RuntimeError("problem_count must be a positive integer.")
 
     raw_issues = data.get("issues", [])
     if not isinstance(raw_issues, list) or not raw_issues:
@@ -149,21 +149,21 @@ def rank_issues(issues, selected_level):
 def build_topic_plan(ranked_issues, problem_count=DEFAULT_PROBLEM_COUNT):
     if not ranked_issues:
         raise RuntimeError("At least one ranked issue is required.")
-    if problem_count != DEFAULT_PROBLEM_COUNT:
-        raise RuntimeError("problem_count must be 3 in V1.")
+    if type(problem_count) is not int or problem_count <= 0:
+        raise RuntimeError("problem_count must be a positive integer.")
 
-    if len(ranked_issues) == 1:
-        sources = [ranked_issues[0]] * problem_count
-    else:
-        sources = [ranked_issues[0]]
+    # Keep the original three-topic prioritization, then cycle through the
+    # ranked issues when BE requests more (or fewer) problems.
+    sources = [ranked_issues[0]]
+    if len(ranked_issues) > 1 and problem_count > 1:
         top_dataset = sources[0].get("dataset")
-
         second = next(
             (item for item in ranked_issues[1:] if item.get("dataset") == top_dataset),
             ranked_issues[1],
         )
         sources.append(second)
 
+    if problem_count > len(sources) and len(ranked_issues) > 1:
         used_indexes = {item.get("source_index") for item in sources}
         used_datasets = {item.get("dataset") for item in sources}
         severity_order = sorted(
@@ -174,18 +174,27 @@ def build_topic_plan(ranked_issues, problem_count=DEFAULT_PROBLEM_COUNT):
                 item.get("source_index", 0),
             ),
         )
-        third = next(
-            (item for item in severity_order if item.get("dataset") not in used_datasets),
-            next(
-                (item for item in severity_order if item.get("source_index") not in used_indexes),
-                severity_order[0],
-            ),
-        )
-        sources.append(third)
+        candidates = [item for item in severity_order if item.get("dataset") not in used_datasets]
+        if not candidates:
+            candidates = [item for item in severity_order if item.get("source_index") not in used_indexes]
+        for item in candidates:
+            if len(sources) >= problem_count:
+                break
+            sources.append(item)
+            used_indexes.add(item.get("source_index"))
+            used_datasets.add(item.get("dataset"))
+
+    # If the requested count exceeds the number of distinct source issues,
+    # repeat the ranked sources. Each generated problem still receives a
+    # different topic angle through the modulo below.
+    index = 0
+    while len(sources) < problem_count:
+        sources.append(ranked_issues[index % len(ranked_issues)])
+        index += 1
 
     return [
         {
-            "angle": TOPIC_ANGLES[index],
+            "angle": TOPIC_ANGLES[index % len(TOPIC_ANGLES)],
             "dataset": source.get("dataset", ""),
             "title": source.get("title", ""),
             "learning_directions": source.get("learning_directions", []),
@@ -339,8 +348,8 @@ def normalize_problem(data):
 
 
 def normalize_quiz_set(data, problem_count=DEFAULT_PROBLEM_COUNT):
-    if type(problem_count) is not int or problem_count != DEFAULT_PROBLEM_COUNT:
-        raise RuntimeError("problem_count must be 3 in V1.")
+    if type(problem_count) is not int or problem_count <= 0:
+        raise RuntimeError("problem_count must be a positive integer.")
     if not isinstance(data, dict):
         raise RuntimeError("Quiz response must be one JSON object.")
     raw_problems = data.get("problems", [])
@@ -358,7 +367,7 @@ def normalize_quiz_set(data, problem_count=DEFAULT_PROBLEM_COUNT):
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Generate three personalized 4-choice coding problems from recent issue JSON."
+        description="Generate personalized 4-choice coding problems from recent issue JSON."
     )
     parser.add_argument("file", nargs="?", help="Quiz request JSON file. If omitted, stdin is used.")
     parser.add_argument("-m", "--model", default=DEFAULT_MODEL, help=f"Gemini model. default: {DEFAULT_MODEL}")

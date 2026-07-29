@@ -54,12 +54,18 @@ class RequestValidationTests(unittest.TestCase):
             ["dataset", "title", "learning_directions", "code", "guide"],
         )
 
-    def test_rejects_problem_count_other_than_three(self):
-        with self.assertRaisesRegex(RuntimeError, "3"):
-            quiz.validate_request({"selected_level": "easy", "problem_count": 2, "issues": [issue()]})
+    def test_accepts_positive_problem_count_other_than_three(self):
+        result = quiz.validate_request(
+            {"selected_level": "easy", "problem_count": 2, "issues": [issue()]}
+        )
+        self.assertEqual(result["problem_count"], 2)
+
+    def test_rejects_non_positive_problem_count(self):
+        with self.assertRaisesRegex(RuntimeError, "positive"):
+            quiz.validate_request({"selected_level": "easy", "problem_count": 0, "issues": [issue()]})
 
     def test_rejects_non_integer_problem_count_that_truncates_to_three(self):
-        with self.assertRaisesRegex(RuntimeError, "3"):
+        with self.assertRaisesRegex(RuntimeError, "positive integer"):
             quiz.validate_request({"selected_level": "easy", "problem_count": 3.9, "issues": [issue()]})
 
     def test_rejects_null_required_issue_field(self):
@@ -103,6 +109,17 @@ class PriorityTests(unittest.TestCase):
         self.assertEqual(
             [item["angle"] for item in plan],
             ["concept", "application", "prevention"],
+        )
+
+    def test_topic_plan_supports_more_than_three_problems(self):
+        ranked = quiz.rank_issues([issue("loop_control"), issue("edge_case")], "medium")
+
+        plan = quiz.build_topic_plan(ranked, 5)
+
+        self.assertEqual(len(plan), 5)
+        self.assertEqual(
+            [item["angle"] for item in plan],
+            ["concept", "application", "prevention", "concept", "application"],
         )
 
     def test_severity_slot_prefers_a_different_dataset(self):
@@ -156,9 +173,13 @@ class OutputValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "exactly 3"):
             quiz.normalize_quiz_set({"problems": [problem()]}, 3)
 
-    def test_rejects_non_v1_problem_count_argument(self):
-        with self.assertRaisesRegex(RuntimeError, "3 in V1"):
-            quiz.normalize_quiz_set({"problems": [problem()]}, 1)
+    def test_normalizes_requested_problem_count(self):
+        result = quiz.normalize_quiz_set({"problems": [problem()]}, 1)
+        self.assertEqual(len(result["problems"]), 1)
+
+    def test_rejects_non_positive_normalization_count(self):
+        with self.assertRaisesRegex(RuntimeError, "positive"):
+            quiz.normalize_quiz_set({"problems": []}, 0)
 
     def test_rejects_three_identical_problems(self):
         duplicate = problem()
