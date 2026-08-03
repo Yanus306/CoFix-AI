@@ -9,4 +9,8 @@ issues {
   guide: "🚨 ## 문제\n빈 리스트에서 0으로 나눔\n💡 ## 해결\n계산 전에 빈 입력을 처리함\n✨ ## 핵심 원리\n연산 전 경계값을 검사해야 함"
 }
 
-improvements: "loop_control"
+improvements {
+  key: "loop_control"
+  name: "반복제어"
+  condition: "반복 조건, 종료 조건, 증가/감소식, break, continue 사용이 잘못된 경우"
+}
