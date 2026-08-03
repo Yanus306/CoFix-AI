@@ -88,16 +88,10 @@ message CodeIssue {
   string guide = 7;
 }
 
-message CodeImprovement {
-  string key = 1;
-  string name = 2;
-  string condition = 3;
-}
-
 message AnalyzeCodeResponse {
   repeated CodeIssue issues = 1;
   reserved 2;
-  repeated CodeImprovement improvements = 3;
+  repeated string improvements = 3;
 }
 ```
 
@@ -112,7 +106,7 @@ message AnalyzeCodeResponse {
 핵심 원리
 ```
 
-`improvements`는 patch로 해결되었다고 판단한 분류만 `categories.json`에서 찾아 `key`, `name`, `condition`을 담는다. 개선된 항목이 없으면 빈 배열이다.
+`improvements`는 patch로 해결되었다고 판단한 분류의 dataset key만 중복 없이 담는다. 따라서 `CodeImprovement` 객체나 코드·제목을 넣지 않는다.
 
 ### 실제 출력 예시
 
@@ -129,11 +123,7 @@ issues {
   dataset: "edge_case"
   guide: "🚨 ## 문제\n빈 리스트에서 0으로 나눔\n💡 ## 해결\n계산 전에 빈 입력을 처리함\n✨ ## 핵심 원리\n연산 전 경계값을 검사해야 함"
 }
-improvements {
-  key: "loop_control"
-  name: "반복제어"
-  condition: "반복 조건, 종료 조건, 증가/감소식, break, continue 사용이 잘못된 경우"
-}
+improvements: "loop_control"
 ```
 
 최종 코드가 다음처럼 두 오류를 모두 수정된 상태로 실제 Gemini 분석에 전달된 경우 정규화 결과는 다음과 같다.
@@ -142,16 +132,8 @@ improvements {
 {
   "issues": [],
   "improvements": [
-    {
-      "key": "loop_control",
-      "name": "반복제어",
-      "condition": "반복 조건, 종료 조건, 증가/감소식, break, continue 사용이 잘못된 경우"
-    },
-    {
-      "key": "edge_case",
-      "name": "경계값",
-      "condition": "빈 입력, 0, 1개 입력, 최대값, 최소값, 마지막 인덱스 등 특수 조건을 처리하지 못하는 경우"
-    }
+    "loop_control",
+    "edge_case"
   ]
 }
 ```

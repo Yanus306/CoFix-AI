@@ -210,10 +210,7 @@ class UnifiedGrpcServerTests(unittest.TestCase):
         grpc_server, channel = self.start_server(
             analysis_generator=lambda _request: {
                 "issues": [],
-                "improvements": [
-                    {"key": "syntax_structure", "name": "문법구조", "condition": "문법 오류"},
-                    {"key": "edge_case", "name": "경계값", "condition": "경계값 오류"},
-                ],
+                "improvements": ["syntax_structure", "edge_case"],
             }
         )
         try:
@@ -225,13 +222,7 @@ class UnifiedGrpcServerTests(unittest.TestCase):
             grpc_server.stop(0).wait()
 
         self.assertEqual(len(response.issues), 0)
-        self.assertEqual(
-            [(item.key, item.name, item.condition) for item in response.improvements],
-            [
-                ("syntax_structure", "문법구조", "문법 오류"),
-                ("edge_case", "경계값", "경계값 오류"),
-            ],
-        )
+        self.assertEqual(list(response.improvements), ["syntax_structure", "edge_case"])
 
     def test_invalid_input_maps_to_invalid_argument_for_each_service(self):
         grpc_server, channel = self.start_server()

@@ -29,9 +29,9 @@ BE가 전달한 현재 코드와 최근 과거 이슈를 참고해 현재 코드
 출력 규칙:
 - 최상위 필드는 `issues`와 `improvements`만 사용한다.
 - `issues`의 각 객체는 정확히 7개 필드만 사용한다.
-- `improvements`는 patch로 해결된 분류의 `dataset` Key 문자열 배열만 사용한다. Python 정규화 단계가 각 Key를 `categories.json`의 `name`과 `condition`에 매핑해 BE 출력 객체로 확장한다.
+- `improvements`는 분류표의 `dataset` Key 문자열 배열만 사용한다.
 - `improvements`에는 patch의 수정으로 해결된 분류의 `dataset`만 넣고, 같은 Key는 한 번만 넣는다.
-- Gemini 응답의 `improvements`에는 `key`, `name`, `condition` 객체를 직접 넣지 않는다. 최종 protobuf 출력에서만 `key`, `name`, `condition` 객체가 된다.
+- `improvements`에는 `code`, `label`, `title`, `description`, `learning_directions`, `guide`를 넣지 않는다.
 - 개선이 없으면 `improvements`는 빈 배열로 출력한다.
 - `code`는 오류를 독립적으로 이해할 수 있는 현재 원본 코드 단위다.
 - 분석용 코드 앞의 줄 번호 접두사는 위치 확인용이므로 `code` 출력에서는 반드시 제거한다.

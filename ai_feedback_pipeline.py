@@ -501,11 +501,10 @@ def _normalize_feedback_items(raw_items, categories, item_kind):
 
 
 def _normalize_improvements(raw_improvements, categories):
-    by_key, valid_keys = category_maps(categories)
+    _by_key, valid_keys = category_maps(categories)
     if not isinstance(raw_improvements, list):
         raw_improvements = []
     improvements = []
-    seen_keys = set()
     for index, value in enumerate(raw_improvements):
         if not isinstance(value, str) or not value.strip():
             raise RuntimeError(
@@ -514,16 +513,8 @@ def _normalize_improvements(raw_improvements, categories):
         dataset = value.strip()
         if dataset not in valid_keys:
             raise RuntimeError(f"Gemini improvement[{index}].dataset is invalid.")
-        if dataset not in seen_keys:
-            category = by_key[dataset]
-            improvements.append(
-                {
-                    "key": dataset,
-                    "name": str(category.get("name", dataset)).strip(),
-                    "condition": str(category.get("condition", "")).strip(),
-                }
-            )
-            seen_keys.add(dataset)
+        if dataset not in improvements:
+            improvements.append(dataset)
     return improvements
 
 

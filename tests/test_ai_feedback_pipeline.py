@@ -460,7 +460,7 @@ class NormalizationTests(unittest.TestCase):
 
 
 class ProtoContractTests(unittest.TestCase):
-    def test_normalizes_improvements_with_category_metadata(self):
+    def test_normalizes_improvements_as_unique_dataset_keys(self):
         categories = [
             {
                 "id": 0,
@@ -478,16 +478,7 @@ class ProtoContractTests(unittest.TestCase):
         )
 
         output = pipeline.build_api_response(result)
-        self.assertEqual(
-            output["improvements"],
-            [
-                {
-                    "key": "syntax_structure",
-                    "name": "문법구조",
-                    "condition": "문법 오류",
-                }
-            ],
-        )
+        self.assertEqual(output["improvements"], ["syntax_structure"])
 
     def test_proto_includes_be_learning_context_and_issues_response(self):
         input_proto = Path("proto/code_analysis_input.proto").read_text(encoding="utf-8")

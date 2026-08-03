@@ -88,7 +88,7 @@ class SplitProtoContractTests(unittest.TestCase):
         improvement_field = analysis_out.AnalyzeCodeResponse.DESCRIPTOR.fields_by_name[
             "improvements"
         ]
-        self.assertEqual(improvement_field.message_type.full_name, "cofix.analysis.v1.CodeImprovement")
+        self.assertEqual(improvement_field.type, improvement_field.TYPE_STRING)
         self.assertTrue(improvement_field.is_repeated)
         self.assertEqual(
             list(quiz_in.GenerateIssueQuizRequest.DESCRIPTOR.fields_by_name),
