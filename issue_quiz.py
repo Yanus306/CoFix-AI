@@ -26,17 +26,10 @@ LEVELS = ["easy", "medium", "hard"]
 TOPIC_ANGLES = ["concept", "application", "prevention"]
 DEFAULT_PROBLEM_COUNT = 3
 REPEATED_WEAKNESS_THRESHOLD = 3
-MAX_QUESTION_LENGTH = 120
-MAX_CHOICE_LENGTH = 20
-
-
-def compact_text(value, max_length):
+def compact_text(value):
     if not isinstance(value, str):
         return ""
-    text = " ".join(value.split()).strip()
-    if len(text) <= max_length:
-        return text
-    return text[: max_length - 3].rstrip() + "..."
+    return " ".join(value.split()).strip()
 
 
 def normalize_level(value):
@@ -232,8 +225,11 @@ def build_prompt(request):
 - 코드가 필요하면 code_block에 language와 content를 넣는다.
 - 함수나 컴포넌트 전체가 필요하면 content를 여러 줄로 충분히 길게 만든다.
 - 코드 빈칸은 {{{{BLANK}}}} 토큰을 사용한다.
-- question은 120자 이내, choices.text는 20자 이내다.
-- explanation은 정답의 이유를 1~2문장으로 설명한다.
+- question은 핵심 조건만 담아 짧고 명확하게 작성한다.
+- choices.text는 불필요한 설명과 문장을 빼고 짧은 구 또는 한 문장으로 작성한다.
+- 선택지에는 해설이나 정답의 이유를 넣지 않는다. 해설은 explanation에만 작성한다.
+- 길이를 맞추려고 내용을 잘라서 `...`로 축약하지 않는다. 의미 전달에 필요한 경우 원문을 유지한다.
+- explanation은 정답의 이유만 1~2개의 짧은 문장으로 설명한다.
 
 출력 JSON 형식:
 {{
@@ -300,7 +296,7 @@ def normalize_problem(data):
     if not isinstance(data, dict):
         raise RuntimeError("Each problem must be a JSON object.")
 
-    question = compact_text(data.get("question", ""), MAX_QUESTION_LENGTH)
+    question = compact_text(data.get("question", ""))
     raw_answer = data.get("answer")
     raw_explanation = data.get("explanation")
     answer = raw_answer.strip().upper() if isinstance(raw_answer, str) else ""
@@ -319,7 +315,7 @@ def normalize_problem(data):
         choice_id = raw_choice_id.strip().upper() if isinstance(raw_choice_id, str) else ""
         if choice_id not in CHOICE_IDS:
             raise RuntimeError("Problem choice id must be one of A, B, C, D.")
-        text = compact_text(item.get("text", ""), MAX_CHOICE_LENGTH)
+        text = compact_text(item.get("text", ""))
         choices.append({"id": choice_id, "text": text})
 
     if {choice["id"] for choice in choices} != set(CHOICE_IDS):

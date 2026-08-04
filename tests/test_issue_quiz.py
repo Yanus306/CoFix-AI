@@ -169,6 +169,22 @@ class OutputValidationTests(unittest.TestCase):
         self.assertIsNone(result["problems"][1]["code_block"])
         self.assertNotIn("difficulty", result["problems"][0])
 
+    def test_preserves_long_question_and_choice_text_without_truncation(self):
+        question = "이 질문은 120자를 넘더라도 학습자가 문제의 조건과 맥락을 잃지 않도록 전체 문장을 그대로 전달해야 합니다. 추가 조건도 포함합니다."
+        choices = [
+            {"id": "A", "text": "입력값이 비어 있는지 먼저 확인하고 상황에 맞는 값을 반환합니다."},
+            {"id": "B", "text": "항상 첫 번째 요소만 사용합니다."},
+            {"id": "C", "text": "예외를 모두 무시합니다."},
+            {"id": "D", "text": "반복문을 무조건 한 번 더 실행합니다."},
+        ]
+
+        result = quiz.normalize_quiz_set(
+            {"problems": [problem(question=question, choices=choices)]}, 1
+        )
+
+        self.assertEqual(result["problems"][0]["question"], question)
+        self.assertEqual(result["problems"][0]["choices"][0]["text"], choices[0]["text"])
+
     def test_rejects_wrong_problem_count(self):
         with self.assertRaisesRegex(RuntimeError, "exactly 3"):
             quiz.normalize_quiz_set({"problems": [problem()]}, 3)
