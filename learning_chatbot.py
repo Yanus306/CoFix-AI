@@ -8,7 +8,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent
 DEFAULT_CATEGORIES_FILE = PROJECT_ROOT / "data" / "categories.json"
 DEFAULT_ANSWER_PROMPT_FILE = PROJECT_ROOT / "prompts" / "coding_learning_chatbot_prompt.md"
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_ENV_FILE = PROJECT_ROOT / ".env"
 GEMINI_API_KEY_ENV = "GEMINI_API_KEY"
 MAX_OUTPUT_TOKENS = 4096

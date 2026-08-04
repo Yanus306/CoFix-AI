@@ -12,7 +12,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 GEMINI_API_KEY_ENV = "GEMINI_API_KEY"
 DEFAULT_ENV_FILE = ".env"
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_CATEGORIES = "data/categories.json"
 DEFAULT_PROMPT_FILE = "prompts/full_feedback_pipeline_prompt.md"
 
