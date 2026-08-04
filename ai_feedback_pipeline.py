@@ -3,7 +3,20 @@ import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
+
+from model_fallback import (
+    MAX_CONSECUTIVE_TIMEOUTS,
+    MAX_TOTAL_MODEL_WAIT_SECONDS,
+    MODEL_FALLBACKS,
+    MODEL_REQUEST_TIMEOUT_MS,
+    is_retryable_model_error,
+    is_timeout_error,
+    model_candidates,
+    rotating_model_candidates,
+    save_current_model,
+)
 
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -34,6 +47,7 @@ OUTPUT_ISSUE_FIELDS = {
     "dataset",
     "guide",
 }
+
 
 CODE_CONTEXT_INSTRUCTION = """
 `issues[].code` 범위 규칙:
@@ -277,6 +291,7 @@ def request_ai_feedback(code, categories, recent_issues, args, *, patch=""):
         raise RuntimeError(f"{GEMINI_API_KEY_ENV} is not set.")
     try:
         from google import genai
+        from google.genai import types
     except ImportError as exc:
         raise RuntimeError("google-genai is not installed. Run: pip install -r requirements.txt") from exc
 
@@ -288,19 +303,42 @@ def request_ai_feedback(code, categories, recent_issues, args, *, patch=""):
         recent_issues,
         patch=patch,
     )
-    client = genai.Client()
-    response = request_analysis_model(
-        client,
-        args.model,
-        system_instruction,
-        user_payload,
+    client = genai.Client(
+        http_options=types.HttpOptions(timeout=MODEL_REQUEST_TIMEOUT_MS)
     )
+    last_error = None
+    consecutive_timeouts = 0
+    deadline = time.monotonic() + MAX_TOTAL_MODEL_WAIT_SECONDS
+    candidates = rotating_model_candidates(args.model)
+    for index, model in enumerate(candidates):
+        if time.monotonic() >= deadline:
+            break
+        save_current_model(model)
+        try:
+            response = request_analysis_model(
+                client,
+                model,
+                system_instruction,
+                user_payload,
+            )
+            raw_text = extract_text(response)
+            save_current_model(model)
+            return json.loads(extract_json_object(raw_text))
+        except Exception as exc:
+            if not is_retryable_model_error(exc):
+                raise
+            last_error = exc
+            save_current_model(candidates[(index + 1) % len(candidates)])
+            if is_timeout_error(exc):
+                consecutive_timeouts += 1
+                if consecutive_timeouts >= MAX_CONSECUTIVE_TIMEOUTS:
+                    break
+            else:
+                consecutive_timeouts = 0
 
-    raw_text = extract_text(response)
-    try:
-        return json.loads(extract_json_object(raw_text))
-    except json.JSONDecodeError as exc:
-        raise RuntimeError(f"Could not parse Gemini response as JSON.\n\nRaw response:\n{raw_text}") from exc
+    raise RuntimeError(
+        f"All Gemini models failed. Last error: {last_error}"
+    ) from last_error
 
 
 def category_maps(categories):

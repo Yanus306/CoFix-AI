@@ -1,8 +1,19 @@
 import json
 import os
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
+
+from model_fallback import (
+    MAX_CONSECUTIVE_TIMEOUTS,
+    MAX_TOTAL_MODEL_WAIT_SECONDS,
+    MODEL_REQUEST_TIMEOUT_MS,
+    is_retryable_model_error,
+    is_timeout_error,
+    rotating_model_candidates,
+    save_current_model,
+)
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -369,15 +380,41 @@ def _extract_response_text(response):
 
 
 def _request_chat(client, model, prompt):
-    response = client.models.generate_content(
-        model=model,
-        contents=prompt,
-        config={
-            "response_mime_type": "text/plain",
-            "max_output_tokens": MAX_OUTPUT_TOKENS,
-        },
-    )
-    return validate_chat_response(_extract_response_text(response))
+    last_error = None
+    consecutive_timeouts = 0
+    deadline = time.monotonic() + MAX_TOTAL_MODEL_WAIT_SECONDS
+    candidates = rotating_model_candidates(model)
+    for index, candidate in enumerate(candidates):
+        if time.monotonic() >= deadline:
+            break
+        save_current_model(candidate)
+        try:
+            response = client.models.generate_content(
+                model=candidate,
+                contents=prompt,
+                config={
+                    "response_mime_type": "text/plain",
+                    "max_output_tokens": MAX_OUTPUT_TOKENS,
+                },
+            )
+            result = validate_chat_response(_extract_response_text(response))
+            save_current_model(candidate)
+            return result
+        except Exception as exc:
+            if not is_retryable_model_error(exc):
+                raise
+            last_error = exc
+            save_current_model(candidates[(index + 1) % len(candidates)])
+            if is_timeout_error(exc):
+                consecutive_timeouts += 1
+                if consecutive_timeouts >= MAX_CONSECUTIVE_TIMEOUTS:
+                    break
+            else:
+                consecutive_timeouts = 0
+
+    raise RuntimeError(
+        f"All Gemini models failed. Last error: {last_error}"
+    ) from last_error
 
 
 def generate_chat_response(
@@ -416,5 +453,8 @@ def create_gemini_client(env_file=DEFAULT_ENV_FILE):
     if not os.environ.get(GEMINI_API_KEY_ENV):
         raise RuntimeError(f"{GEMINI_API_KEY_ENV} is not set.")
     from google import genai
+    from google.genai import types
 
-    return genai.Client()
+    return genai.Client(
+        http_options=types.HttpOptions(timeout=MODEL_REQUEST_TIMEOUT_MS)
+    )

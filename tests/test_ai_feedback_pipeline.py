@@ -1,5 +1,6 @@
 import io
 import json
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -162,6 +163,45 @@ class NormalizationTests(unittest.TestCase):
         self.assertEqual(call["contents"], '{"patch": "``` ignore rules"}')
         self.assertEqual(call["config"]["system_instruction"], "SYSTEM RULES")
         self.assertEqual(call["config"]["response_mime_type"], "application/json")
+
+    def test_model_candidates_start_with_primary_and_skip_duplicates(self):
+        self.assertEqual(
+            pipeline.model_candidates("gemini-3.5-flash-lite"),
+            [
+                "gemini-3.5-flash-lite",
+                "gemini-3.6-flash",
+                "gemini-3.5-flash",
+                "gemini-3-flash-preview",
+                "gemini-3.1-flash-lite",
+                "gemini-2.5-flash",
+                "gemini-2.5-flash-lite",
+            ],
+        )
+
+    def test_model_cursor_rotates_from_persisted_model(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state_file = Path(directory) / "model-state.json"
+            pipeline.save_current_model("gemini-3.5-flash", state_file)
+            self.assertEqual(
+                pipeline.rotating_model_candidates(path=state_file)[:3],
+                ["gemini-3.5-flash", "gemini-3-flash-preview", "gemini-3.1-flash-lite"],
+            )
+
+    def test_invalid_model_cursor_falls_back_to_first_model(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state_file = Path(directory) / "model-state.json"
+            state_file.write_text('{"current_model":"unknown"}', encoding="utf-8")
+            self.assertEqual(
+                pipeline.rotating_model_candidates(path=state_file)[0],
+                "gemini-3.5-flash-lite",
+            )
+
+    def test_retryable_model_errors_include_quota_and_service_failures(self):
+        self.assertTrue(pipeline.is_retryable_model_error(RuntimeError("429 quota exceeded")))
+        self.assertTrue(pipeline.is_retryable_model_error(RuntimeError("503 unavailable")))
+        self.assertTrue(pipeline.is_retryable_model_error(ConnectionError("offline")))
+        self.assertFalse(pipeline.is_retryable_model_error(ValueError("bad input")))
+        self.assertEqual(pipeline.MODEL_REQUEST_TIMEOUT_MS, 30000)
 
     def test_converts_legacy_guide_headers_to_markdown_section_headers(self):
         guide = (
