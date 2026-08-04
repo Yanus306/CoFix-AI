@@ -12,7 +12,6 @@ MODEL_FALLBACKS = (
     "gemini-3-flash-preview",
     "gemini-3.1-flash-lite",
     "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
 )
 MODEL_REQUEST_TIMEOUT_MS = 30000
 MAX_CONSECUTIVE_TIMEOUTS = 2
@@ -77,7 +76,7 @@ def is_retryable_model_error(exc):
     status_code = getattr(exc, "status_code", None)
     if status_code is None:
         status_code = getattr(exc, "code", None)
-    if status_code in {408, 429, 500, 502, 503, 504, 529}:
+    if status_code in {404, 408, 429, 500, 502, 503, 504, 529}:
         return True
     text = str(exc).lower()
     return any(
@@ -90,6 +89,8 @@ def is_retryable_model_error(exc):
             "quota",
             "resource exhausted",
             "could not parse gemini response",
+            "not found",
+            "no longer available",
         )
     )
 

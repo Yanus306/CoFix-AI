@@ -174,7 +174,6 @@ class NormalizationTests(unittest.TestCase):
                 "gemini-3-flash-preview",
                 "gemini-3.1-flash-lite",
                 "gemini-2.5-flash",
-                "gemini-2.5-flash-lite",
             ],
         )
 
@@ -199,6 +198,7 @@ class NormalizationTests(unittest.TestCase):
     def test_retryable_model_errors_include_quota_and_service_failures(self):
         self.assertTrue(pipeline.is_retryable_model_error(RuntimeError("429 quota exceeded")))
         self.assertTrue(pipeline.is_retryable_model_error(RuntimeError("503 unavailable")))
+        self.assertTrue(pipeline.is_retryable_model_error(RuntimeError("404 model not found")))
         self.assertTrue(pipeline.is_retryable_model_error(ConnectionError("offline")))
         self.assertFalse(pipeline.is_retryable_model_error(ValueError("bad input")))
         self.assertEqual(pipeline.MODEL_REQUEST_TIMEOUT_MS, 30000)
