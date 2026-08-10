@@ -355,29 +355,16 @@ class PromptAndModelTests(unittest.TestCase):
         )
         self.assertEqual(client.models.calls[0]["config"]["max_output_tokens"], 4096)
 
-    def test_chat_transport_error_falls_back_to_next_model(self):
-        markdown = "## 수정 방향\n\n직접 범위를 수정해보세요."
-        raw = f'{json.dumps(summary_payload(), ensure_ascii=False)}\n{markdown}'
-        client = FakeClient([ConnectionError("offline"), raw])
-        result = chatbot.generate_chat_response(
-            self.compact_request,
-            client,
-            model="gemini-test",
-            template="{{chat_request_json}}",
-        )
-        self.assertEqual(result.markdown_answer, markdown)
-        self.assertEqual(len(client.models.calls), 2)
-
-    def test_two_consecutive_timeouts_stop_fallback(self):
-        client = FakeClient([TimeoutError("timeout"), TimeoutError("timeout")])
-        with self.assertRaisesRegex(RuntimeError, "All Gemini models failed"):
+    def test_chat_transport_error_is_not_retried(self):
+        client = FakeClient([ConnectionError("offline")])
+        with self.assertRaises(ConnectionError):
             chatbot.generate_chat_response(
                 self.compact_request,
                 client,
                 model="gemini-test",
                 template="{{chat_request_json}}",
             )
-        self.assertEqual(len(client.models.calls), 2)
+        self.assertEqual(len(client.models.calls), 1)
 
 
 class ReplacementCleanupTests(unittest.TestCase):

@@ -2,7 +2,6 @@ import argparse
 import json
 import os
 import sys
-import time
 from collections import Counter
 from pathlib import Path
 
@@ -11,18 +10,10 @@ from ai_feedback_pipeline import (
     DEFAULT_ENV_FILE,
     DEFAULT_MODEL,
     GEMINI_API_KEY_ENV,
-    MAX_CONSECUTIVE_TIMEOUTS,
-    MAX_TOTAL_MODEL_WAIT_SECONDS,
-    MODEL_REQUEST_TIMEOUT_MS,
     extract_json_object,
     extract_text,
-    is_retryable_model_error,
-    is_timeout_error,
     json_text,
     load_env_file,
-    model_candidates,
-    rotating_model_candidates,
-    save_current_model,
 )
 
 
@@ -270,46 +261,21 @@ def request_quiz_set(request, args):
 
     try:
         from google import genai
-        from google.genai import types
     except ImportError as exc:
         raise RuntimeError("google-genai is not installed. Run: pip install -r requirements.txt") from exc
 
-    client = genai.Client(
-        http_options=types.HttpOptions(timeout=MODEL_REQUEST_TIMEOUT_MS)
-    )
+    client = genai.Client()
     prompt = build_prompt(request)
-    last_error = None
-    consecutive_timeouts = 0
-    deadline = time.monotonic() + MAX_TOTAL_MODEL_WAIT_SECONDS
-    candidates = rotating_model_candidates(args.model)
-    for index, model in enumerate(candidates):
-        if time.monotonic() >= deadline:
-            break
-        save_current_model(model)
-        try:
-            if hasattr(client, "interactions"):
-                response = client.interactions.create(model=model, input=prompt)
-            else:
-                response = client.models.generate_content(model=model, contents=prompt)
+    if hasattr(client, "interactions"):
+        response = client.interactions.create(model=args.model, input=prompt)
+    else:
+        response = client.models.generate_content(model=args.model, contents=prompt)
 
-            raw_text = extract_text(response)
-            save_current_model(model)
-            return json.loads(extract_json_object(raw_text))
-        except Exception as exc:
-            if not is_retryable_model_error(exc):
-                raise
-            last_error = exc
-            save_current_model(candidates[(index + 1) % len(candidates)])
-            if is_timeout_error(exc):
-                consecutive_timeouts += 1
-                if consecutive_timeouts >= MAX_CONSECUTIVE_TIMEOUTS:
-                    break
-            else:
-                consecutive_timeouts = 0
-
-    raise RuntimeError(
-        f"All Gemini models failed. Last error: {last_error}"
-    ) from last_error
+    raw_text = extract_text(response)
+    try:
+        return json.loads(extract_json_object(raw_text))
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"Could not parse Gemini response as JSON.\n\nRaw response:\n{raw_text}") from exc
 
 
 def normalize_code_block(value):
