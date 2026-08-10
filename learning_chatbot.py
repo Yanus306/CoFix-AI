@@ -11,6 +11,7 @@ DEFAULT_ANSWER_PROMPT_FILE = PROJECT_ROOT / "prompts" / "coding_learning_chatbot
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_ENV_FILE = PROJECT_ROOT / ".env"
 GEMINI_API_KEY_ENV = "GEMINI_API_KEY"
+GEMINI_REQUEST_TIMEOUT_MS = 30000
 MAX_OUTPUT_TOKENS = 4096
 MAX_RECENT_ISSUES = 5
 MAX_CHAT_TITLE_LENGTH = 50
@@ -416,5 +417,8 @@ def create_gemini_client(env_file=DEFAULT_ENV_FILE):
     if not os.environ.get(GEMINI_API_KEY_ENV):
         raise RuntimeError(f"{GEMINI_API_KEY_ENV} is not set.")
     from google import genai
+    from google.genai import types
 
-    return genai.Client()
+    return genai.Client(
+        http_options=types.HttpOptions(timeout=GEMINI_REQUEST_TIMEOUT_MS)
+    )

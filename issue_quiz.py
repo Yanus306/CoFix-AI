@@ -25,6 +25,7 @@ CHOICE_IDS = ["A", "B", "C", "D"]
 LEVELS = ["easy", "medium", "hard"]
 TOPIC_ANGLES = ["concept", "application", "prevention"]
 DEFAULT_PROBLEM_COUNT = 3
+GEMINI_REQUEST_TIMEOUT_MS = 30000
 REPEATED_WEAKNESS_THRESHOLD = 3
 def compact_text(value):
     if not isinstance(value, str):
@@ -261,10 +262,13 @@ def request_quiz_set(request, args):
 
     try:
         from google import genai
+        from google.genai import types
     except ImportError as exc:
         raise RuntimeError("google-genai is not installed. Run: pip install -r requirements.txt") from exc
 
-    client = genai.Client()
+    client = genai.Client(
+        http_options=types.HttpOptions(timeout=GEMINI_REQUEST_TIMEOUT_MS)
+    )
     prompt = build_prompt(request)
     if hasattr(client, "interactions"):
         response = client.interactions.create(model=args.model, input=prompt)

@@ -13,6 +13,7 @@ if hasattr(sys.stdout, "reconfigure"):
 GEMINI_API_KEY_ENV = "GEMINI_API_KEY"
 DEFAULT_ENV_FILE = ".env"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
+GEMINI_REQUEST_TIMEOUT_MS = 30000
 DEFAULT_CATEGORIES = "data/categories.json"
 DEFAULT_PROMPT_FILE = "prompts/full_feedback_pipeline_prompt.md"
 
@@ -277,6 +278,7 @@ def request_ai_feedback(code, categories, recent_issues, args, *, patch=""):
         raise RuntimeError(f"{GEMINI_API_KEY_ENV} is not set.")
     try:
         from google import genai
+        from google.genai import types
     except ImportError as exc:
         raise RuntimeError("google-genai is not installed. Run: pip install -r requirements.txt") from exc
 
@@ -288,7 +290,9 @@ def request_ai_feedback(code, categories, recent_issues, args, *, patch=""):
         recent_issues,
         patch=patch,
     )
-    client = genai.Client()
+    client = genai.Client(
+        http_options=types.HttpOptions(timeout=GEMINI_REQUEST_TIMEOUT_MS)
+    )
     response = request_analysis_model(
         client,
         args.model,
