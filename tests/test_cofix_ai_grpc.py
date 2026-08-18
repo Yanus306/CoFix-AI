@@ -382,6 +382,30 @@ class UnifiedGrpcServerTests(unittest.TestCase):
                     channel.close()
                     grpc_server.stop(0).wait()
 
+    def test_wrapped_timeout_maps_to_deadline_exceeded(self):
+        class APITimeoutError(Exception):
+            pass
+
+        def fail(_request):
+            try:
+                raise APITimeoutError("private timeout endpoint")
+            except APITimeoutError as exc:
+                raise RuntimeError("AI generation failed") from exc
+
+        grpc_server, channel = self.start_server(chat_response_generator=fail)
+        try:
+            with self.assertRaises(grpc.RpcError) as caught:
+                chat_grpc.LearningChatbotServiceStub(channel).Chat(
+                    chat_request(), timeout=3
+                )
+            self.assertEqual(
+                caught.exception.code(), grpc.StatusCode.DEADLINE_EXCEEDED
+            )
+            self.assertNotIn("private", caught.exception.details())
+        finally:
+            channel.close()
+            grpc_server.stop(0).wait()
+
 
 if __name__ == "__main__":
     unittest.main()

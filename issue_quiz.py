@@ -5,6 +5,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from gemini_runtime import create_gemini_client
+
 from ai_feedback_pipeline import (
     CATEGORY_IMPORTANCE,
     DEFAULT_ENV_FILE,
@@ -25,7 +27,6 @@ CHOICE_IDS = ["A", "B", "C", "D"]
 LEVELS = ["easy", "medium", "hard"]
 TOPIC_ANGLES = ["concept", "application", "prevention"]
 DEFAULT_PROBLEM_COUNT = 3
-GEMINI_REQUEST_TIMEOUT_MS = 30000
 REPEATED_WEAKNESS_THRESHOLD = 3
 def compact_text(value):
     if not isinstance(value, str):
@@ -260,15 +261,7 @@ def request_quiz_set(request, args):
     if not os.environ.get(GEMINI_API_KEY_ENV):
         raise RuntimeError(f"{GEMINI_API_KEY_ENV} is not set.")
 
-    try:
-        from google import genai
-        from google.genai import types
-    except ImportError as exc:
-        raise RuntimeError("google-genai is not installed. Run: pip install -r requirements.txt") from exc
-
-    client = genai.Client(
-        http_options=types.HttpOptions(timeout=GEMINI_REQUEST_TIMEOUT_MS)
-    )
+    client = create_gemini_client()
     prompt = build_prompt(request)
     if hasattr(client, "interactions"):
         response = client.interactions.create(model=args.model, input=prompt)
