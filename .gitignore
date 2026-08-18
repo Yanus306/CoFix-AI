@@ -4,3 +4,4 @@ __pycache__/
 *.py[cod]
 .idea/
 .cofix_model_state.json
+.worktrees/
