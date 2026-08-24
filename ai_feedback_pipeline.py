@@ -369,9 +369,9 @@ def normalize_learning_tags(value, fallback=None):
 
 
 GUIDE_SECTIONS = (
-    ("problem", "🚨", "문제", "🚨 ## 문제"),
-    ("solution", "💡", "해결", "💡 ## 해결"),
-    ("principle", "✨", "핵심 원리", "✨ ## 핵심 원리"),
+    ("problem", "🚨", "문제", "## 문제"),
+    ("solution", "💡", "해결", "## 해결"),
+    ("principle", "✨", "핵심 원리", "## 핵심 원리"),
 )
 
 
@@ -386,7 +386,7 @@ def parse_guide_sections(raw):
         if line:
             for key, emoji, label, _header in GUIDE_SECTIONS:
                 match = re.fullmatch(
-                    rf"{re.escape(emoji)}\s*(?:##\s*)?{re.escape(label)}(?:\s*:\s*(.*))?",
+                    rf"(?:{re.escape(emoji)}\s*)?(?:##\s*)?{re.escape(label)}(?:\s*:\s*(.*))?",
                     line,
                 )
                 if match:
@@ -408,9 +408,12 @@ def parse_guide_sections(raw):
 def format_guide_sections(sections):
     lines = []
     for key, _emoji, _label, header in GUIDE_SECTIONS:
+        if lines:
+            lines.append("")
         lines.append(header)
+        lines.append("")
         lines.extend(sections[key])
-    return "\n".join(lines)
+    return "\n".join(lines).strip()
 
 
 def has_meaningful_guide_content(lines):

@@ -180,11 +180,11 @@ class NormalizationTests(unittest.TestCase):
 
         self.assertEqual(
             normalized,
-            "🚨 ## 문제\n"
-            "유효 인덱스를 초과함\n"
-            "💡 ## 해결\n"
-            "올바른 반복 범위 사용\n"
-            "✨ ## 핵심 원리\n"
+            "## 문제\n\n"
+            "유효 인덱스를 초과함\n\n"
+            "## 해결\n\n"
+            "올바른 반복 범위 사용\n\n"
+            "## 핵심 원리\n\n"
             "유효 인덱스는 0부터 길이-1까지임",
         )
 
@@ -207,7 +207,17 @@ class NormalizationTests(unittest.TestCase):
             ["반복 범위"],
         )
 
-        self.assertEqual(normalized, guide)
+        self.assertEqual(
+            normalized,
+            "## 문제\n\n"
+            "반복 범위가 잘못되었습니다.\n"
+            "\n"
+            "  마지막 반복에서 범위를 벗어납니다.\n\n"
+            "## 해결\n\n"
+            "유효한 범위까지만 반복합니다.\n\n"
+            "## 핵심 원리\n\n"
+            "인덱스는 0부터 길이-1까지입니다.",
+        )
 
     def test_canonicalizes_whitespace_around_guide_header_lines(self):
         guide = (
@@ -228,11 +238,11 @@ class NormalizationTests(unittest.TestCase):
 
         self.assertEqual(
             normalized,
-            "🚨 ## 문제\n"
-            "문제 내용\n"
-            "💡 ## 해결\n"
-            "해결 내용\n"
-            "✨ ## 핵심 원리\n"
+            "## 문제\n\n"
+            "문제 내용\n\n"
+            "## 해결\n\n"
+            "해결 내용\n\n"
+            "## 핵심 원리\n\n"
             "핵심 내용",
         )
 
@@ -257,14 +267,12 @@ class NormalizationTests(unittest.TestCase):
 
         self.assertEqual(
             normalized,
-            "🚨 ## 문제\n"
-            "문제 내용\n"
-            "💡 ## 해결\n"
-            "해결 내용\n"
-            "✨ ## 핵심 원리\n"
-            "핵심 내용\n"
-            "\n"
-            "  ",
+            "## 문제\n\n"
+            "문제 내용\n\n"
+            "## 해결\n\n"
+            "해결 내용\n\n"
+            "## 핵심 원리\n\n"
+            "핵심 내용",
         )
 
     def test_fills_only_empty_legacy_section_without_losing_other_content(self):
@@ -284,12 +292,12 @@ class NormalizationTests(unittest.TestCase):
 
         self.assertEqual(
             normalized,
-            "🚨 ## 문제\n"
-            "기존 문제 내용\n"
-            "💡 ## 해결\n"
+            "## 문제\n\n"
+            "기존 문제 내용\n\n"
+            "## 해결\n\n"
             "fallback 해결\n"
             "fallback 설명\n"
-            "✨ ## 핵심 원리\n"
+            "\n## 핵심 원리\n\n"
             "기존 핵심 원리",
         )
 
@@ -359,10 +367,11 @@ class NormalizationTests(unittest.TestCase):
     def test_prompt_requires_markdown_guide_section_headers(self):
         prompt_template = pipeline.read_text(pipeline.DEFAULT_PROMPT_FILE)
 
-        for header in ("🚨 ## 문제", "💡 ## 해결", "✨ ## 핵심 원리"):
+        for header in ("## 문제", "## 해결", "## 핵심 원리"):
             self.assertIn(header, prompt_template)
-        self.assertNotIn("🚨 문제:", prompt_template)
-        self.assertNotIn("💡 해결:", prompt_template)
+        self.assertNotIn("🚨", prompt_template)
+        self.assertNotIn("💡", prompt_template)
+        self.assertNotIn("✨", prompt_template)
 
     def test_analysis_runtime_and_prompt_have_no_identity_field(self):
         forbidden = "user" + "_id"
@@ -399,9 +408,9 @@ class NormalizationTests(unittest.TestCase):
             ["code", "label", "title", "description", "learning_directions", "dataset", "guide"],
         )
         self.assertEqual(output["issues"][0]["label"], "문법구조")
-        self.assertTrue(output["issues"][0]["guide"].startswith("🚨 ## 문제\n"))
-        self.assertIn("\n💡 ## 해결\n", output["issues"][0]["guide"])
-        self.assertIn("\n✨ ## 핵심 원리\n", output["issues"][0]["guide"])
+        self.assertTrue(output["issues"][0]["guide"].startswith("## 문제\n\n"))
+        self.assertIn("\n\n## 해결\n\n", output["issues"][0]["guide"])
+        self.assertIn("\n\n## 핵심 원리\n\n", output["issues"][0]["guide"])
 
     def test_rejects_malformed_gemini_issue_instead_of_exposing_it(self):
         categories = [
