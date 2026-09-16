@@ -5,6 +5,8 @@ import re
 import sys
 from pathlib import Path
 
+from gemini_runtime import create_gemini_client
+
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -13,7 +15,6 @@ if hasattr(sys.stdout, "reconfigure"):
 GEMINI_API_KEY_ENV = "GEMINI_API_KEY"
 DEFAULT_ENV_FILE = ".env"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
-GEMINI_REQUEST_TIMEOUT_MS = 30000
 DEFAULT_CATEGORIES = "data/categories.json"
 DEFAULT_PROMPT_FILE = "prompts/full_feedback_pipeline_prompt.md"
 
@@ -276,12 +277,6 @@ def request_ai_feedback(code, categories, recent_issues, args, *, patch=""):
     load_env_file(args.env_file)
     if not os.environ.get(GEMINI_API_KEY_ENV):
         raise RuntimeError(f"{GEMINI_API_KEY_ENV} is not set.")
-    try:
-        from google import genai
-        from google.genai import types
-    except ImportError as exc:
-        raise RuntimeError("google-genai is not installed. Run: pip install -r requirements.txt") from exc
-
     prompt_template = read_text(args.prompt_file)
     system_instruction, user_payload = build_prompt_parts(
         prompt_template,
@@ -290,9 +285,7 @@ def request_ai_feedback(code, categories, recent_issues, args, *, patch=""):
         recent_issues,
         patch=patch,
     )
-    client = genai.Client(
-        http_options=types.HttpOptions(timeout=GEMINI_REQUEST_TIMEOUT_MS)
-    )
+    client = create_gemini_client()
     response = request_analysis_model(
         client,
         args.model,

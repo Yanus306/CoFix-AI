@@ -155,23 +155,28 @@ def _chat_response(result):
 
 
 def _abort_dependency_error(context, exc):
-    error_name = type(exc).__name__.lower()
-    if isinstance(exc, TimeoutError) or "timeout" in error_name:
-        context.abort(grpc.StatusCode.DEADLINE_EXCEEDED, "Gemini request timed out.")
-    if (
-        isinstance(exc, ConnectionError)
-        or "connection" in error_name
-        or "connecterror" in error_name
-        or "networkerror" in error_name
-    ):
-        context.abort(grpc.StatusCode.UNAVAILABLE, "Gemini service is unavailable.")
-    api_code = getattr(exc, "status_code", None)
-    if api_code is None:
-        api_code = getattr(exc, "code", None)
-    if api_code in {408, 504}:
-        context.abort(grpc.StatusCode.DEADLINE_EXCEEDED, "Gemini request timed out.")
-    if api_code == 429 or (isinstance(api_code, int) and api_code >= 500):
-        context.abort(grpc.StatusCode.UNAVAILABLE, "Gemini service is unavailable.")
+    current = exc
+    seen = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        error_name = type(current).__name__.lower()
+        if isinstance(current, TimeoutError) or "timeout" in error_name:
+            context.abort(grpc.StatusCode.DEADLINE_EXCEEDED, "Gemini request timed out.")
+        if (
+            isinstance(current, ConnectionError)
+            or "connection" in error_name
+            or "connecterror" in error_name
+            or "networkerror" in error_name
+        ):
+            context.abort(grpc.StatusCode.UNAVAILABLE, "Gemini service is unavailable.")
+        api_code = getattr(current, "status_code", None)
+        if api_code is None:
+            api_code = getattr(current, "code", None)
+        if api_code in {408, 504}:
+            context.abort(grpc.StatusCode.DEADLINE_EXCEEDED, "Gemini request timed out.")
+        if api_code == 429 or (isinstance(api_code, int) and api_code >= 500):
+            context.abort(grpc.StatusCode.UNAVAILABLE, "Gemini service is unavailable.")
+        current = current.__cause__ or current.__context__
     context.abort(grpc.StatusCode.INTERNAL, "AI response processing failed.")
 
 
